@@ -1,0 +1,1 @@
+"""EthioCosmos AstroBot package."""
