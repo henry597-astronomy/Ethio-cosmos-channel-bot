@@ -22,10 +22,9 @@ class TelegramPublisher:
                 files={"photo": photo},
                 timeout=45,
             )
-        response.raise_for_status()
         payload = response.json()
         if not payload.get("ok"):
-            raise RuntimeError(payload)
+            raise RuntimeError(f"Telegram API rejected the post: {payload.get('description', 'unknown error')}")
         return str(payload["result"]["message_id"])
 
     @staticmethod
