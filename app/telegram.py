@@ -29,6 +29,11 @@ class TelegramPublisher:
 
     @staticmethod
     def _caption(item: dict, visual: dict) -> str:
-        label = "Original educational visualization" if visual["visual_kind"].startswith("original") else visual["visual_kind"]
-        source = f"\nSource: {visual['source_url']}" if visual.get("source_url") else ""
-        return f"🌌 {item['title']}\n\n{item['body']}\n\nVisual: {label}.{source}\n\n#EthioCosmos #{item['topic'].replace('-', '')}"
+        why = item.get("why_it_matters", "This gives us another way to understand the scale and variety of the universe.")
+        caption = (
+            f"🌌 {item['title']}\n\n"
+            f"What’s happening?\n{item['body']}\n\n"
+            f"Why it matters\n{why}\n\n"
+            f"#EthioCosmos #{item['topic'].replace('-', '')}"
+        )
+        return caption[:1020]

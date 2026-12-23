@@ -27,6 +27,11 @@ VISUAL_QUERY_HINTS = {
     "stars": ["colorful stellar nursery nebula photograph", "star formation cosmic cloud image"],
 }
 
+FICTIONAL_VISUAL_TERMS = {
+    "artist concept", "cinematic", "digital art", "science fiction",
+    "imagined", "fictional", "concept art", "fantasy", "visualization",
+}
+
 
 def _topic_terms(item: dict) -> list[str]:
     topic = item["topic"].replace("-", " ").lower()
@@ -55,7 +60,9 @@ def _score(candidate: dict, item: dict) -> float:
     title_bonus = 0.25 if _tokens(item["topic"]) & _tokens(candidate.get("title", "")) else 0
     source_bonus = {"NASA": 0.15, "Wikimedia Commons": 0.10, "Openverse": 0.08}.get(candidate.get("source"), 0)
     artwork_bonus = 0.05 if any(word in searchable for word in ("illustration", "visualization", "concept", "art")) else 0
-    return overlap + title_bonus + source_bonus + artwork_bonus
+    fictional_bonus = 0.16 if any(term in " ".join(searchable) for term in FICTIONAL_VISUAL_TERMS) else 0
+    resolution_bonus = min(float(candidate.get("width", 0)) / 12000, 0.18)
+    return overlap + title_bonus + source_bonus + artwork_bonus + fictional_bonus + resolution_bonus
 
 
 def _nasa_candidates(query: str, session: requests.Session) -> list[dict]:
@@ -101,7 +108,7 @@ def _wikimedia_candidates(query: str, session: requests.Session) -> list[dict]:
             "title": page.get("title", "").replace("File:", "").strip(),
             "description": meta.get("ImageDescription", {}).get("value", ""),
             "tags": meta.get("Categories", {}).get("value", ""),
-            "image_url": info.get("thumburl") or info.get("url"),
+            "image_url": info.get("url") or info.get("thumburl"),
             "source_url": f"https://commons.wikimedia.org/wiki/{quote_plus(page.get('title', '').replace(' ', '_'))}",
             "license_note": f"Wikimedia Commons license: {license_name}. Check the file page for attribution details.",
         })
@@ -142,6 +149,8 @@ def _download_image(candidate: dict, destination: Path, session: requests.Sessio
     try:
         with Image.open(destination) as image:
             image.verify()
+        with Image.open(destination) as image:
+            candidate["width"], candidate["height"] = image.size
     except Exception:
         destination.unlink(missing_ok=True)
         return False
@@ -152,7 +161,10 @@ def discover_visual(item: dict, directory: str = "generated_visuals", session: r
     """Find and download the best topic-matched reusable visual; never queries Pinterest directly."""
     session = session or requests.Session()
     session.headers.update(HEADERS)
-    queries = _topic_terms(item)
+    queries = [
+        f"{query} cinematic fictional artist concept ultra detailed 4k" if index > 0 else query
+        for index, query in enumerate(_topic_terms(item))
+    ]
     candidates: list[dict] = []
     provider_calls = ((_nasa_candidates, "NASA"), (_wikimedia_candidates, "Wikimedia Commons"), (_openverse_candidates, "Openverse"))
     for query in queries:
@@ -185,15 +197,20 @@ def create_original_visual(item: dict, directory: str = "generated_visuals") -> 
     out_dir.mkdir(parents=True, exist_ok=True)
     visual_fp = fingerprint("original-visual", item["title"], item["topic"])
     path = out_dir / f"{item['topic'].replace(' ', '-')}-{visual_fp[:12]}.png"
-    image = Image.new("RGB", (1280, 720), (8, 12, 35))
+    image = Image.new("RGB", (3840, 2160), (5, 7, 24))
     draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, 1280, 720), fill=(8, 12, 35))
-    for x, y, r, color in [(190, 160, 75, (255, 192, 92)), (980, 250, 105, (104, 170, 255)), (650, 520, 42, (255, 121, 205)), (1080, 100, 16, (240, 240, 255))]:
+    draw.rectangle((0, 0, 3840, 2160), fill=(5, 7, 24))
+    import random
+    rng = random.Random(visual_fp)
+    for _ in range(650):
+        x, y = rng.randrange(3840), rng.randrange(2160)
+        radius = rng.choice((1, 1, 2, 3, 4))
+        brightness = rng.randrange(120, 255)
+        draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill=(brightness, brightness, min(255, brightness + 20)))
+    for x, y, r, color in [(580, 500, 250, (255, 155, 72)), (2960, 760, 370, (82, 145, 255)), (1950, 1600, 150, (255, 90, 205)), (3320, 260, 65, (240, 240, 255))]:
         draw.ellipse((x-r, y-r, x+r, y+r), fill=color)
-    draw.ellipse((610, 245, 670, 305), outline=(255, 255, 255), width=5)
-    draw.arc((520, 165, 760, 385), 200, 340, fill=(170, 210, 255), width=8)
-    draw.text((56, 56), f"ETHIOCOSMOS  •  {item['topic'].upper()}", fill=(220, 235, 255))
-    draw.text((56, 650), "Original educational visualization — not a photograph", fill=(180, 195, 225))
+    draw.ellipse((1550, 610, 1650, 710), outline=(255, 255, 255), width=12)
+    draw.arc((1320, 430, 1880, 990), 200, 340, fill=(170, 210, 255), width=18)
     image.save(path, format="PNG", optimize=True)
     return {
         "visual_kind": "original-educational-graphic",
