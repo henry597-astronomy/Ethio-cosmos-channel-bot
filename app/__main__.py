@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from .content import next_content
 from .store import D1Store, Store
 from .telegram import TelegramPublisher
-from .visuals import create_original_visual
+from .visuals import discover_visual
 
 
 def main() -> int:
@@ -27,7 +27,7 @@ def main() -> int:
             print("No new content is available after duplicate checks.")
             return 0
         content_id = store.save_content(item)
-        visual = create_original_visual(item, os.getenv("VISUAL_DIR", "generated_visuals"))
+        visual = discover_visual(item, os.getenv("VISUAL_DIR", "generated_visuals"))
         if store.has_visual(visual["visual_fingerprint"]):
             print("A duplicate visual was detected; no post was published.")
             return 0

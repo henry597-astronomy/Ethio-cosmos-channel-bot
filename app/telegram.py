@@ -30,4 +30,5 @@ class TelegramPublisher:
     @staticmethod
     def _caption(item: dict, visual: dict) -> str:
         label = "Original educational visualization" if visual["visual_kind"].startswith("original") else visual["visual_kind"]
-        return f"🌌 {item['title']}\n\n{item['body']}\n\nVisual: {label}.\n\n#EthioCosmos #{item['topic'].replace('-', '')}"
+        source = f"\nSource: {visual['source_url']}" if visual.get("source_url") else ""
+        return f"🌌 {item['title']}\n\n{item['body']}\n\nVisual: {label}.{source}\n\n#EthioCosmos #{item['topic'].replace('-', '')}"

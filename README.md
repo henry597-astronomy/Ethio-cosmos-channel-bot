@@ -21,6 +21,10 @@ A separate, visual-first Telegram astronomy media bot for the EthioCosmos commun
 - Pillow and SVG generation for original visual fallbacks.
 - Public/free astronomy and image sources can be added as adapters without changing the database contract.
 
+## Visual discovery
+
+The bot currently searches NASA's Image and Video Library, Wikimedia Commons, and Openverse. It expands a topic into cinematic and artist-concept search phrases inspired by Pinterest-style discovery, ranks returned candidates for topic overlap and visual hooks, downloads only validated image files, and stores the original source URL plus licensing note. Pinterest itself is not scraped or used as a media host. If all providers fail or no usable image passes validation, the bot creates an original educational visual and labels it as not a photograph.
+
 ## Local development
 
 ```bash
