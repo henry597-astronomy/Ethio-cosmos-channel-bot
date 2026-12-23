@@ -32,8 +32,8 @@ class TelegramPublisher:
         why = item.get("why_it_matters", "This gives us another way to understand the scale and variety of the universe.")
         caption = (
             f"🌌 {item['title']}\n\n"
-            f"What’s happening?\n{item['body']}\n\n"
-            f"Why it matters\n{why}\n\n"
+            f"{item['body']}\n\n"
+            f"{why}\n\n"
             f"#EthioCosmos #{item['topic'].replace('-', '')}"
         )
         return caption[:1020]
